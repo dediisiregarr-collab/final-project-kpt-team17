@@ -1,0 +1,12 @@
+
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+.env
+
+# Database lokal
+database/*.db
+
+# File sementara
+.DS_Store

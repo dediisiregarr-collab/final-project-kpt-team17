@@ -1,0 +1,15 @@
+
+FROM python:3.14-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY database ./database
+COPY grpc_service ./grpc_service
+COPY proto ./proto
+
+EXPOSE 50051
+
+CMD ["python", "-m", "grpc_service.server"]
