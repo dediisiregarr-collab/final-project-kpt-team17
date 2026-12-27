@@ -1,11 +1,13 @@
 
+import logging
+import sys
 from concurrent import futures
-from threading import Lock
+from threading import Lock, current_thread
 from uuid import uuid4
 
 import grpc
 
-from database.db import get_connection
+from database.db import get_connection, init_db
 from grpc_service import transfer_pb2
 from grpc_service import transfer_pb2_grpc
 
@@ -17,6 +19,24 @@ transfer_lock = Lock()
 class TransferService(transfer_pb2_grpc.TransferServiceServicer):
 
     def Transfer(self, request, context):
+        response = self._process_transfer(request)
+
+        if response.duplicate:
+            status = "DUPLIKAT"
+        elif response.success:
+            status = "BERHASIL"
+        else:
+            status = "DITOLAK"
+
+        logging.info(
+            "[%s] key=%s %s->%s amount=%s %s: %s",
+            current_thread().name, request.idempotency_key,
+            request.sender_id, request.receiver_id, request.amount,
+            status, response.message
+        )
+        return response
+
+    def _process_transfer(self, request):
         sender_id = request.sender_id
         receiver_id = request.receiver_id
         amount = request.amount
@@ -255,6 +275,13 @@ class TransferService(transfer_pb2_grpc.TransferServiceServicer):
 
 
 def serve():
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(message)s",
+        stream=sys.stdout
+    )
+    init_db()
+
     server = grpc.server(
         futures.ThreadPoolExecutor(max_workers=10)
     )
