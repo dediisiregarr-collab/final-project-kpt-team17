@@ -1,0 +1,56 @@
+syntax = "proto3";
+
+package transfer;
+
+// Layanan utama untuk simulasi transfer saldo.
+service TransferService {
+    rpc Transfer (TransferRequest) returns (TransferResponse);
+    rpc GetAccounts (Empty) returns (AccountsResponse);
+    rpc GetHistory (HistoryRequest) returns (HistoryResponse);
+}
+
+message Empty {}
+
+message TransferRequest {
+    string sender_id = 1;
+    string receiver_id = 2;
+    int64 amount = 3;
+    string idempotency_key = 4;
+}
+
+message TransferResponse {
+    bool success = 1;
+    string message = 2;
+    string transaction_id = 3;
+    bool duplicate = 4;
+    int64 sender_balance = 5;
+    int64 receiver_balance = 6;
+}
+
+message Account {
+    string account_id = 1;
+    string account_name = 2;
+    int64 balance = 3;
+}
+
+message AccountsResponse {
+    repeated Account accounts = 1;
+}
+
+message HistoryRequest {
+    string account_id = 1;
+}
+
+message Mutation {
+    string transaction_id = 1;
+    string account_id = 2;
+    string transaction_type = 3;
+    int64 amount = 4;
+    int64 balance_after = 5;
+    string description = 6;
+    string created_at = 7;
+}
+
+message HistoryResponse {
+    repeated Mutation mutations = 1;
+}
