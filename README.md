@@ -6,6 +6,7 @@ Flask (gRPC client) + gRPC server + SQLite, dengan Idempotency Key dan lock.
     docker compose up -d --build
     docker compose logs -f grpc-service
 Buka http://localhost:5000. Database dibuat otomatis.
+Tombol di form: Kirim Transfer, Kirim 2x dengan ID Sama (retry), Serbu Saldo Bersamaan (5 request).
 
 ## Menjalankan lokal (untuk skrip uji)
 Matikan Docker dulu (`docker compose down`).

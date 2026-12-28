@@ -1,5 +1,7 @@
 
 import os
+import uuid
+from concurrent.futures import ThreadPoolExecutor
 
 import grpc
 from flask import (
@@ -113,6 +115,75 @@ def transfer():
             "gRPC Server tidak dapat dihubungi.",
             "error"
         )
+
+    return redirect(url_for("index"))
+
+
+def baca_form(key):
+    return transfer_pb2.TransferRequest(
+        sender_id=request.form.get("sender_id", ""),
+        receiver_id=request.form.get("receiver_id", ""),
+        amount=int(request.form.get("amount", "")),
+        idempotency_key=key
+    )
+
+
+@app.route("/retry", methods=["POST"])
+def retry():
+    key = request.form.get("idempotency_key", "").strip()
+    key = key or f"RETRY-{uuid.uuid4().hex[:8]}"
+
+    try:
+        data = baca_form(key)
+        channel, stub = get_grpc_stub()
+
+        with channel:
+            for urutan in (1, 2):
+                result = stub.Transfer(data)
+                flash(
+                    f"Kirim ke-{urutan} (key {key}): {result.message}",
+                    "success" if result.success else "error"
+                )
+
+    except ValueError:
+        flash("Jumlah transfer harus berupa angka.", "error")
+
+    except grpc.RpcError:
+        flash("gRPC Server tidak dapat dihubungi.", "error")
+
+    return redirect(url_for("index"))
+
+
+@app.route("/serbu", methods=["POST"])
+def serbu():
+    jumlah_request = 5
+
+    try:
+        # setiap permintaan memakai key berbeda, jadi yang diuji adalah lock
+        daftar = [
+            baca_form(f"SERBU-{uuid.uuid4().hex[:8]}")
+            for _ in range(jumlah_request)
+        ]
+        channel, stub = get_grpc_stub()
+
+        with channel, ThreadPoolExecutor(max_workers=jumlah_request) as pool:
+            hasil = list(pool.map(stub.Transfer, daftar))
+
+        berhasil = sum(r.success for r in hasil)
+        flash(
+            f"Serbu {jumlah_request} request bersamaan: "
+            f"{berhasil} berhasil, {jumlah_request - berhasil} ditolak.",
+            "success"
+        )
+
+        for pesan in sorted({r.message for r in hasil if not r.success}):
+            flash(f"Alasan ditolak: {pesan}", "error")
+
+    except ValueError:
+        flash("Jumlah transfer harus berupa angka.", "error")
+
+    except grpc.RpcError:
+        flash("gRPC Server tidak dapat dihubungi.", "error")
 
     return redirect(url_for("index"))
 

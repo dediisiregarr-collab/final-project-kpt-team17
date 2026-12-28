@@ -10,3 +10,6 @@ database/*.db
 
 # File sementara
 .DS_Store
+
+database/*.db-journal
+server.log

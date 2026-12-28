@@ -160,6 +160,12 @@
             >
 
             <button type="submit">Kirim Transfer</button>
+            <button type="submit" formaction="{{ url_for('retry') }}" formnovalidate>
+                Kirim 2x dengan ID Sama (Simulasi Retry)
+            </button>
+            <button type="submit" formaction="{{ url_for('serbu') }}" formnovalidate>
+                Serbu Saldo Bersamaan
+            </button>
         </form>
     </div>
 
